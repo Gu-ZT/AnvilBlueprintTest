@@ -4,6 +4,7 @@ import dev.anvilcraft.blueprint.BlueprintPlacement;
 import dev.anvilcraft.blueprint.BlueprintPlan;
 import dev.anvilcraft.blueprint.BlueprintUndo;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -82,7 +83,7 @@ final class BlueprintSession {
             .map(entry -> new PreviewCell(entry.getKey(), entry.getValue(), blocked.contains(entry.getKey()))).toList();
         var entities = plan.blueprint().entities().stream().map(entity -> plan.placement().world(entity.pos())).toList();
         this.revision++;
-        var dimension = level.dimension().identifier();
+        Identifier dimension = level.dimension().identifier();
         this.pending = new PendingPlacement(dimension, disk, this.revision, plan);
         var preview = new PreviewPacket(dimension, disk, this.revision, plan.placement().anchor(), cells, entities);
         PacketDistributor.sendToPlayer(player, preview);
@@ -95,42 +96,79 @@ final class BlueprintSession {
 
     void act(ServerPlayer player, RodActionPacket packet) {
         try {
-            if (packet.action() == RodAction.UNDO) {
-                boolean restored = this.undo != null && this.undo.undo(player.level());
-                if (restored) {
-                    this.undo = null;
-                    this.cancel();
-                }
-                BlueprintFeedback.send(player, restored ? "undo" : "conflict", 0, 0, restored);
+            var action = RodActionRegistry.get(packet.actionId());
+            if (action == null) {
+                BlueprintFeedback.error(player, new IllegalArgumentException("未知的建筑杖动作：" + packet.actionId()));
+                return;
+            }
+            if (!action.requiresPending()) {
+                action.execute(this, player, packet);
                 return;
             }
             var current = this.pending;
             if (current == null || current.revision() != packet.revision()) {
                 return;
             }
-            if (!current.matches(player) || packet.action() == RodAction.CANCEL) {
-                this.cancel();
-                BlueprintFeedback.send(player, "cancelled", 0, 0, true);
+            if (!current.matches(player)) {
+                RodActionRegistry.CANCEL.execute(this, player, packet);
                 return;
             }
-            var plan = current.plan();
-            checkAccess(player, plan);
-            if (packet.action() == RodAction.CONFIRM) {
-                this.confirm(player, current);
-                return;
+            if (action != RodActionRegistry.CANCEL) {
+                checkAccess(player, current.plan());
             }
-            var old = plan.placement();
-            var rotation = old.rotation();
-            var mirror = old.mirror();
-            if (packet.action() == RodAction.ROTATE) {
-                rotation = rotation.getRotated(Rotation.CLOCKWISE_90);
-            } else {
-                mirror = mirror == Mirror.NONE ? Mirror.FRONT_BACK : Mirror.NONE;
-            }
-            var transformed = new BlueprintPlacement(old.anchor(), rotation, mirror);
-            this.publish(player, current.disk(), new BlueprintPlan(plan.blueprint(), transformed));
+            action.execute(this, player, packet);
         } catch (IllegalStateException | IllegalArgumentException exception) {
             BlueprintFeedback.error(player, exception);
+        }
+    }
+
+    void cancelAction(ServerPlayer player, RodActionPacket packet) {
+        this.cancel();
+        BlueprintFeedback.send(player, "cancelled", 0, 0, true);
+    }
+
+    void undoAction(ServerPlayer player, RodActionPacket packet) {
+        boolean restored = this.undo != null && this.undo.undo(player.level());
+        if (restored) {
+            this.undo = null;
+            this.cancel();
+            BlueprintFeedback.send(player, "undo", 0, 0, true);
+        } else {
+            BlueprintFeedback.send(player, "conflict", 0, 0, false);
+        }
+    }
+
+    void rotateAction(ServerPlayer player, RodActionPacket packet) {
+        var current = this.pending;
+        if (current == null) {
+            return;
+        }
+        var old = current.plan().placement();
+        var rotation = old.rotation().getRotated(Rotation.CLOCKWISE_90);
+        var transformed = new BlueprintPlacement(old.anchor(), rotation, old.mirror());
+        this.publish(player, current.disk(), new BlueprintPlan(current.plan().blueprint(), transformed));
+    }
+
+    void mirrorAction(ServerPlayer player, RodActionPacket packet) {
+        var current = this.pending;
+        if (current == null) {
+            return;
+        }
+        var old = current.plan().placement();
+        var mirror = old.mirror();
+        if (mirror == Mirror.NONE) {
+            mirror = Mirror.FRONT_BACK;
+        } else {
+            mirror = Mirror.NONE;
+        }
+        var transformed = new BlueprintPlacement(old.anchor(), old.rotation(), mirror);
+        this.publish(player, current.disk(), new BlueprintPlan(current.plan().blueprint(), transformed));
+    }
+
+    void confirmAction(ServerPlayer player, RodActionPacket packet) {
+        var current = this.pending;
+        if (current != null) {
+            this.confirm(player, current);
         }
     }
 

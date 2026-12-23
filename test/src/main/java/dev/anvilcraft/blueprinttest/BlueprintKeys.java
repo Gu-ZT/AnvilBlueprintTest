@@ -16,12 +16,12 @@ import java.util.Map;
 @EventBusSubscriber(modid = AnvilBlueprintTest.ID, value = Dist.CLIENT)
 public final class BlueprintKeys {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(AnvilBlueprintTest.id("blueprint"));
-    private static final Map<RodAction, KeyMapping> KEYS = Map.of(
-        RodAction.ROTATE, key("rotate", InputConstants.KEY_R),
-        RodAction.MIRROR, key("mirror", InputConstants.KEY_M),
-        RodAction.CONFIRM, key("confirm", InputConstants.KEY_RETURN),
-        RodAction.CANCEL, key("cancel", InputConstants.KEY_X),
-        RodAction.UNDO, key("undo", InputConstants.KEY_U)
+    private static final Map<RodActionType, KeyMapping> KEYS = Map.of(
+        RodActionRegistry.ROTATE, key("rotate", InputConstants.KEY_R),
+        RodActionRegistry.MIRROR, key("mirror", InputConstants.KEY_M),
+        RodActionRegistry.CONFIRM, key("confirm", InputConstants.KEY_RETURN),
+        RodActionRegistry.CANCEL, key("cancel", InputConstants.KEY_X),
+        RodActionRegistry.UNDO, key("undo", InputConstants.KEY_U)
     );
 
     private BlueprintKeys() {
@@ -47,9 +47,9 @@ public final class BlueprintKeys {
                     continue;
                 }
                 var preview = player.getData(AnvilBlueprintTest.PREVIEW);
-                if (action == RodAction.UNDO || preview.isPresent()) {
+                if (!action.requiresPending() || preview.isPresent()) {
                     int revision = preview.map(PreviewPacket::revision).orElse(0);
-                    ClientPacketDistributor.sendToServer(new RodActionPacket(action, revision));
+                    ClientPacketDistributor.sendToServer(new RodActionPacket(action.id(), revision));
                 }
             }
         });

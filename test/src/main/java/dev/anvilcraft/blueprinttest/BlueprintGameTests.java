@@ -171,12 +171,12 @@ final class BlueprintGameTests {
         }
         var session = player.getData(AnvilBlueprintTest.SESSION);
         session.preview(player, test.absolutePos(TARGET));
-        session.act(player, new RodActionPacket(RodAction.ROTATE, 1));
-        session.act(player, new RodActionPacket(RodAction.CONFIRM, 1));
+        session.act(player, new RodActionPacket(RodActionRegistry.ROTATE.id(), 1));
+        session.act(player, new RodActionPacket(RodActionRegistry.CONFIRM.id(), 1));
         test.assertBlockPresent(Blocks.AIR, TARGET);
-        session.act(player, new RodActionPacket(RodAction.CONFIRM, 2));
+        session.act(player, new RodActionPacket(RodActionRegistry.CONFIRM.id(), 2));
         test.assertBlockProperty(TARGET, MarkerBlock.FACING, Direction.EAST);
-        session.act(player, new RodActionPacket(RodAction.UNDO, 0));
+        session.act(player, new RodActionPacket(RodActionRegistry.UNDO.id(), 0));
         test.assertBlockPresent(Blocks.AIR, TARGET);
         test.succeed();
     }
@@ -224,3 +224,4 @@ final class BlueprintGameTests {
         test.succeed();
     }
 }
+

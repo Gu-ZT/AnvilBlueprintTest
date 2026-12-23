@@ -23,12 +23,25 @@ class BlueprintNetworkTest {
         try {
             PreviewPacket.STREAM_CODEC.encode(buffer, packet);
             Assertions.assertEquals(packet, PreviewPacket.STREAM_CODEC.decode(buffer));
-            for (var action : RodAction.values()) {
-                var request = new RodActionPacket(action, packet.revision());
+            for (var action : RodActionRegistry.all()) {
+                var request = new RodActionPacket(action.id(), packet.revision());
                 RodActionPacket.STREAM_CODEC.encode(buffer, request);
                 Assertions.assertEquals(request, RodActionPacket.STREAM_CODEC.decode(buffer));
             }
             Assertions.assertFalse(buffer.isReadable());
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @Test
+    void unknownActionIdRoundTripIsStable() {
+        var request = new RodActionPacket(Identifier.fromNamespaceAndPath("example", "rod_action/future"), 12);
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.NEOFORGE);
+        try {
+            RodActionPacket.STREAM_CODEC.encode(buffer, request);
+            Assertions.assertEquals(request, RodActionPacket.STREAM_CODEC.decode(buffer));
+            Assertions.assertNull(RodActionRegistry.get(request.actionId()));
         } finally {
             buffer.release();
         }
