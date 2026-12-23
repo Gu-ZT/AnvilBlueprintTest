@@ -1,0 +1,21 @@
+{
+  "item.anvilblueprinttest.structure_disk": "Structure Disk",
+  "item.anvilblueprinttest.written_disk": "Structure Disk · %s×%s×%s",
+  "item.anvilblueprinttest.building_rod": "Building Rod",
+  "block.anvilblueprinttest.marker": "Facing Marker",
+  "key.category.anvilblueprinttest.blueprint": "Anvil Blueprint Test",
+  "key.anvilblueprinttest.rotate": "Rotate Blueprint Clockwise",
+  "key.anvilblueprinttest.mirror": "Mirror Blueprint",
+  "key.anvilblueprinttest.confirm": "Confirm Placement",
+  "key.anvilblueprinttest.cancel": "Cancel Preview",
+  "key.anvilblueprinttest.undo": "Undo Last Placement",
+  "message.anvilblueprinttest.saved": "Saved %s blocks and %s entities. Hold the disk in your offhand and use the rod.",
+  "message.anvilblueprinttest.preview": "Preview: %s blocks and %s entities. Use the rod to move, then confirm.",
+  "message.anvilblueprinttest.range": "Select an accessible area within 32 blocks.",
+  "message.anvilblueprinttest.permission": "Blueprint testing requires creative mode and game master permissions.",
+  "message.anvilblueprinttest.blocked": "%s cells obstructed. Move the blueprint or clear the area.",
+  "message.anvilblueprinttest.placed": "Placed %s blocks and %s entities.",
+  "message.anvilblueprinttest.cancelled": "Preview cancelled.",
+  "message.anvilblueprinttest.undo": "Undid the last placement.",
+  "message.anvilblueprinttest.conflict": "No undo available, or the placed structure has changed."
+}

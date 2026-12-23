@@ -1,5 +1,6 @@
 package dev.anvilcraft.blueprinttest;
 
+import com.mojang.authlib.GameProfile;
 import dev.anvilcraft.blueprint.Blueprint;
 import dev.anvilcraft.blueprint.BlueprintBlock;
 import dev.anvilcraft.blueprint.BlueprintCapture;
@@ -15,6 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,12 +29,16 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /// 用独立空结构在真实服务端验证跨格放置、回滚和实体生命周期。
@@ -50,6 +56,7 @@ final class BlueprintGameTests {
             "door_pair", BlueprintGameTests::doorPair,
             "entity_copy", BlueprintGameTests::entityCopy,
             "scheduled_ticks", BlueprintGameTests::scheduledTicks,
+            "disk_session", BlueprintGameTests::diskSession,
             "rollback", BlueprintGameTests::rollback
         );
         cases.forEach((name, test) -> registrum.simple(name, Registries.TEST_FUNCTION, () -> test));
@@ -142,6 +149,32 @@ final class BlueprintGameTests {
         test.assertTrue(undo.undo(level), "撤销计划刻失败");
         test.assertFalse(level.getBlockTicks().hasScheduledTick(block, Blocks.STONE), "残留方块计划刻");
         test.assertFalse(level.getFluidTicks().hasScheduledTick(water, Fluids.WATER), "残留流体计划刻");
+        test.succeed();
+    }
+
+    private static void diskSession(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "BlueprintTest"));
+        player.snapTo(Vec3.atCenterOf(test.absolutePos(SOURCE)));
+        var disk = new ItemStack(AnvilBlueprintTest.DISK.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, disk);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AnvilBlueprintTest.ROD.get()));
+        test.setBlock(SOURCE, AnvilBlueprintTest.MARKER.get(), Direction.NORTH);
+        var blueprint = scan(test, SOURCE).blueprint();
+        try {
+            StructureDiskItem.save(player, disk, blueprint);
+        } catch (IOException exception) {
+            throw new IllegalStateException("测试磁盘写入失败", exception);
+        }
+        var session = player.getData(AnvilBlueprintTest.SESSION);
+        session.preview(player, test.absolutePos(TARGET));
+        session.act(player, new RodActionPacket(RodAction.ROTATE, 1));
+        session.act(player, new RodActionPacket(RodAction.CONFIRM, 1));
+        test.assertBlockPresent(Blocks.AIR, TARGET);
+        session.act(player, new RodActionPacket(RodAction.CONFIRM, 2));
+        test.assertBlockProperty(TARGET, MarkerBlock.FACING, Direction.EAST);
+        session.act(player, new RodActionPacket(RodAction.UNDO, 0));
+        test.assertBlockPresent(Blocks.AIR, TARGET);
         test.succeed();
     }
 

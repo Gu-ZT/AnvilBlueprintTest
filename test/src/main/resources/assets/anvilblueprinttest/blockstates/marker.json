@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "anvilblueprinttest:block/marker" },
+    "facing=east": { "model": "anvilblueprinttest:block/marker", "y": 90 },
+    "facing=south": { "model": "anvilblueprinttest:block/marker", "y": 180 },
+    "facing=west": { "model": "anvilblueprinttest:block/marker", "y": 270 }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "item.anvilblueprinttest.structure_disk": "结构磁盘",
+  "item.anvilblueprinttest.written_disk": "结构磁盘 · %s×%s×%s",
+  "item.anvilblueprinttest.building_rod": "建筑杖",
+  "block.anvilblueprinttest.marker": "朝向标记方块",
+  "key.category.anvilblueprinttest.blueprint": "铁砧蓝图实验",
+  "key.anvilblueprinttest.rotate": "顺时针旋转蓝图",
+  "key.anvilblueprinttest.mirror": "镜像蓝图",
+  "key.anvilblueprinttest.confirm": "确认放置",
+  "key.anvilblueprinttest.cancel": "取消预览",
+  "key.anvilblueprinttest.undo": "撤销上次放置",
+  "message.anvilblueprinttest.saved": "已写入磁盘：%s 格，%s 个实体。副手放磁盘，主手用建筑杖右击。",
+  "message.anvilblueprinttest.preview": "预览：%s 格，%s 个实体。右击可移动，按确认键放置。",
+  "message.anvilblueprinttest.range": "选区必须在 32 格内且允许交互。",
+  "message.anvilblueprinttest.permission": "蓝图测试需要创造模式和游戏管理员权限。",
+  "message.anvilblueprinttest.blocked": "有 %s 格被阻挡，请移动蓝图或清除障碍。",
+  "message.anvilblueprinttest.placed": "已放置 %s 格，%s 个实体。",
+  "message.anvilblueprinttest.cancelled": "已取消预览。",
+  "message.anvilblueprinttest.undo": "已撤销上次放置。",
+  "message.anvilblueprinttest.conflict": "无可撤销记录，或目标已发生变化。"
+}
