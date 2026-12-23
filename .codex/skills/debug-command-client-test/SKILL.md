@@ -1,8 +1,8 @@
 ---
 name: debug-command-client-test
-description: Run JVM game-client integration tests in debug mode and drive the test entirely through code, in-game commands, JDB/JDI, and logs instead of Computer Use or GUI automation.
+description: Run JVM game-client integration tests in debug mode, capture screenshots through the game API, and inspect FPS/runtime telemetry with JDB/JDI instead of Computer Use or GUI automation.
 metadata:
-  short-description: Debug command-driven client tests
+  short-description: Debug client tests with screenshots and JDB telemetry
 ---
 
 # Debug command-driven client testing
@@ -86,7 +86,47 @@ cont
 
 地址、端口或 IPv4/IPv6 与示例不同时，以进程命令行和监听结果为准。需要定位故障时才设置断点或检查栈，例如 `stop in`、`stop at`、`threads`、`where`、`locals`、`print`、`next` 和 `cont`。调试完成后让 JDB 和 Gradle 会话正常退出，不要用 GUI 关闭客户端。
 
-### 5. 验证结果
+### 5. 获取游戏截图和运行时指标
+
+截图必须由游戏自己的渲染 API 完成，不使用操作系统截图、桌面截图、Computer Use 或窗口抓取。测试代码在渲染线程调用 `net.minecraft.client.Screenshot`，需要稳定文件名时使用带 `forceName` 的重载：
+
+```java
+Minecraft minecraft = Minecraft.getInstance();
+String name = "client-test-" + scenarioId + ".png";
+Path screenshot = minecraft.gameDirectory.toPath().resolve("screenshots").resolve(name);
+
+minecraft.execute(() -> Screenshot.grab(
+    minecraft.gameDirectory,
+    name,
+    minecraft.gameRenderer.mainRenderTarget(),
+    1,
+    message -> LOGGER.info("SCREENSHOT_SAVED {}", screenshot)
+));
+```
+
+- `Screenshot.grab(Minecraft, boolean)` 适合普通截图；需要测试断言和归档时优先使用 `Screenshot.grab(File, String, RenderTarget, int, Consumer<Component>)`，这样可以得到确定的 `screenshots/<name>` 路径。
+- 截图写入使用异步 I/O。动作发出后按 tick 轮询 `Files.exists` 和 `Files.size`，确认文件非空后再输出 `SCREENSHOT_READY <absolute-path>`；不要立即假定文件已经写完。
+- 截图前先通过代码等待世界、玩家和目标画面稳定；不要用键盘快捷键打开界面或让用户手动操作。
+- 截图属于测试产物，默认留在 `build/` 或运行目录并加入忽略规则，不要把大 PNG 提交到 Git。需要检查图像时读取该本地文件或使用非交互式图像工具，不通过 GUI 控制游戏。
+
+帧率和帧时间通过 JDB 在目标 JVM 中读取。Minecraft 26.4.1 的客户端对象提供 `Minecraft#getFps()` 和 `Minecraft#getFrameTimeNs()`；还可以读取 `Minecraft#getWindow().getWidth()` / `getHeight()` 等窗口指标。先让客户端运行足够时间，再在客户端渲染线程或 `Minecraft#getFps` 处设置临时断点：
+
+```text
+stop in net.minecraft.client.Minecraft.getFps
+cont
+threads
+where
+print this.getFps()
+print this.getFrameTimeNs()
+print this.getWindow().getWidth()
+print this.getWindow().getHeight()
+cont
+```
+
+如果当前 JDB 或映射不支持方法调用，改为在断点帧中读取字段（例如 `print fps`、`print this.frameTimeNs`），或者增加仅测试使用的 `ClientTestTelemetry` 探针，在渲染线程更新 `volatile` 的 `fps`、`frameTimeNs`、窗口宽高字段，再由 JDB `print` 这些字段。探针必须独立成顶层类，不要创建静态内部类。
+
+JDB 暂停 JVM 会改变后续帧率，因此断点读到的是一个运行时快照，不能把暂停期间的数值当作性能样本。需要连续数据时，让测试探针每秒采样并记录 `FPS_SAMPLE fps=<n> frameTimeNs=<n>`，再使用 JDB 查看字段和调用栈；性能结论应基于断点前的采样窗口，而不是停顿后的单帧。
+### 6. 验证结果
 
 至少同时检查：
 
@@ -105,14 +145,14 @@ Select-String `
 
 日志中的开发环境警告（例如依赖库的 reference map 缺失）只有在不影响测试结果时才可记录为已知警告；不能用警告掩盖测试失败。
 
-### 6. 失败处理和清理
+### 7. 失败处理和清理
 
 - 若测试超时，先读取测试日志、Gradle 日志和 JDB 栈，再停止本次启动的进程。
 - 只终止本次通过 JDWP 命令行识别出的目标进程，不要按端口或名称误杀其他 Java/Minecraft 进程。
 - 修复代码后重新编译并重复完整流程；不要只在已经运行的 JVM 上假设热修改生效。
 - 保留有助于复现的测试日志路径，但不要把 `build/` 生成物或大日志提交到 Git。
 
-### 7. 代码质量和仓库操作
+### 8. 代码质量和仓库操作
 
 遵守项目已有的命名、格式、Javadoc、模块边界和注册表规范。完成修改后至少执行：
 
