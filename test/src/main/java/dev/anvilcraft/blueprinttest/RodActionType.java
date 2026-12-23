@@ -1,6 +1,7 @@
 package dev.anvilcraft.blueprinttest;
 
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Objects;
 
@@ -24,7 +25,7 @@ final class RodActionType {
         return this.requiresPending;
     }
 
-    void execute(BlueprintSession session, net.minecraft.server.level.ServerPlayer player, RodActionPacket packet) {
+    void execute(BlueprintSession session, ServerPlayer player, RodActionPacket packet) {
         this.executor.execute(session, player, packet);
     }
 }

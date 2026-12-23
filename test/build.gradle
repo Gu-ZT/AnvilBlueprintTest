@@ -1,11 +1,19 @@
 base.archivesName = 'anvil-blueprint-test'
 
+sourceSets {
+    clientTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
 repositories {
     exclusiveContent {
         forRepository { maven { url = 'https://server.cjsah.net:1002/maven/releases/' } }
         filter { includeGroup 'dev.anvilcraft.lib' }
     }
 }
+
+def clientTestDir = layout.buildDirectory.dir('client-test')
 
 dependencies {
     implementation project(':blueprint')
@@ -24,6 +32,7 @@ neoForge {
         anvilblueprinttest {
             sourceSet sourceSets.main
             sourceSet project(':blueprint').sourceSets.main
+            sourceSet sourceSets.clientTest
         }
     }
     unitTest {
@@ -34,6 +43,12 @@ neoForge {
         client {
             client()
             gameDirectory = file('run-26.4.1')
+        }
+        clientTest {
+            client()
+            gameDirectory = clientTestDir
+            systemProperty 'anvilblueprinttest.clientTest', 'true'
+            programArguments.addAll '--width', '960', '--height', '540'
         }
         gameTestServer {
             type = 'gameTestServer'
@@ -46,6 +61,30 @@ neoForge {
             programArguments.addAll '--mod', 'anvilblueprinttest', '--all', '--validate',
                 '--output', layout.buildDirectory.dir('generated-data').get().asFile.absolutePath,
                 '--existing', file('src/main/resources').absolutePath
+        }
+    }
+}
+
+tasks.named('runClientTest') {
+    doFirst {
+        def options = clientTestDir.get().file('options.txt').asFile
+        if (!options.exists()) {
+            options.parentFile.mkdirs()
+            options.setText('''lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+renderDistance:4
+simulationDistance:5
+maxFps:60
+soundCategory_master:0.0
+tutorialStep:none
+''', 'UTF-8')
+        }
+    }
+    doLast {
+        def log = clientTestDir.get().file('logs/latest.log').asFile
+        if (!log.exists() || !log.getText('UTF-8').contains('BLUEPRINT_CLIENT_TEST_PASS')) {
+            throw new GradleException('蓝图客户端测试未通过，请检查 test/build/client-test/logs/latest.log')
         }
     }
 }
