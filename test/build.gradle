@@ -1,0 +1,46 @@
+base.archivesName = 'anvil-blueprint-test'
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://server.cjsah.net:1002/maven/releases/' } }
+        filter { includeGroup 'dev.anvilcraft.lib' }
+    }
+}
+
+dependencies {
+    implementation project(':blueprint')
+    ['registrum', 'util', 'network', 'rpc', 'space-select'].each { module ->
+        def artifact = "dev.anvilcraft.lib:anvillib-${module}-neoforge-26.4:${anvillib_version}"
+        implementation artifact
+        jarJar artifact
+    }
+}
+
+neoForge {
+    mods {
+        anvilblueprinttest {
+            sourceSet sourceSets.main
+            sourceSet project(':blueprint').sourceSets.main
+        }
+    }
+    runs {
+        client {
+            client()
+            gameDirectory = file('run-26.4.1')
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = layout.buildDirectory.dir('gametest-run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'anvilblueprinttest'
+        }
+        data {
+            clientData()
+            gameDirectory = layout.buildDirectory.dir('data-run')
+            programArguments.addAll '--mod', 'anvilblueprinttest', '--all', '--validate',
+                '--output', layout.buildDirectory.dir('generated-data').get().asFile.absolutePath,
+                '--existing', file('src/main/resources').absolutePath
+        }
+    }
+}
+
+jar { from project(':blueprint').sourceSets.main.output }

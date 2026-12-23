@@ -1,0 +1,3 @@
+base.archivesName = 'anvil-blueprint'
+java.withSourcesJar()
+java.withJavadocJar()
