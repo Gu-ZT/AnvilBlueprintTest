@@ -1,4 +1,8 @@
 {
+  "message.anvilblueprinttest.disk_required": "请切换到创造模式并在副手拿结构磁盘。",
+  "message.anvilblueprinttest.exported": "已导出蓝图至当前存档的 blueprints/%s。",
+  "message.anvilblueprinttest.exists": "目标文件已存在，请使用新文件名。",
+  "message.anvilblueprinttest.info": "尺寸：%s；%s 格，%s 个实体，%s 个计划刻，%s 种状态（显示前 12 种）。",
   "item.anvilblueprinttest.structure_disk": "结构磁盘",
   "item.anvilblueprinttest.written_disk": "结构磁盘 · %s×%s×%s",
   "item.anvilblueprinttest.building_rod": "建筑杖",

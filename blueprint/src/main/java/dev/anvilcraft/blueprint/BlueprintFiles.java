@@ -3,14 +3,17 @@ package dev.anvilcraft.blueprint;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtException;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.ReportedNbtException;
+import net.minecraft.nbt.Tag;
 
 import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 
-/// 在指定目录内读写压缩蓝图，文件名只能是单个路径分量，写入不覆盖已有文件。
+/// 在指定目录内读写蓝图，文件名只能是单个路径分量，写入不覆盖已有文件。
 ///
 /// @param directory 由宿主选择的可信目录
 public record BlueprintFiles(Path directory) {
@@ -22,7 +25,7 @@ public record BlueprintFiles(Path directory) {
         directory = directory.toAbsolutePath().normalize();
     }
 
-    /// 读取 `.nbt` 或 `.litematic`，分别限制压缩文件和解压后的 NBT 开销。
+    /// 读取原始或 GZIP 压缩的 `.nbt` 和 `.litematic`，分别限制输入长度和 NBT 开销。
     ///
     /// @param name 含后缀的文件名
     /// @return 已验证的快照
@@ -37,9 +40,14 @@ public record BlueprintFiles(Path directory) {
             if (bytes.length > MAX_BYTES) {
                 throw new IOException("蓝图文件超过 2 MiB");
             }
-            var tag = NbtIo.readCompressed(new ByteArrayInputStream(bytes), NbtAccounter.create(NBT_BUDGET));
+            var stream = new ByteArrayInputStream(bytes);
+            var budget = NbtAccounter.create(NBT_BUDGET);
+            if (bytes.length > 0 && bytes[0] == Tag.TAG_COMPOUND) {
+                return BlueprintNbt.read(NbtIo.read(new DataInputStream(stream), budget));
+            }
+            var tag = NbtIo.readCompressed(stream, budget);
             return BlueprintNbt.read(tag);
-        } catch (NbtException | IllegalArgumentException exception) {
+        } catch (NbtException | ReportedNbtException | IllegalArgumentException exception) {
             throw new IOException("无法解析蓝图：" + name, exception);
         }
     }

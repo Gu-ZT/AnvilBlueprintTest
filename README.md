@@ -21,11 +21,26 @@
 
 `test` 使用 AnvilLib Registrum 注册物品、方块、磁盘编号组件与玩家附件。Network 传递有长度上限的预览和带版本号的按键，RPC 只向客户端发送结果和清理预览的通知。服务端根据自己的快照放置，不接受客户端上传的世界状态。GameTest 会用模拟玩家验证磁盘读写、过期确认拒绝、旋转放置和撤销；JUnit 验证预览与按键包的编解码。
 
+## 交换与编辑蓝图
+
+命令使用副手磁盘和**当前存档**下的 `blueprints/` 目录。路径只接受单个文件名，含空格或中文时请加双引号。只导入可信文件，蓝图可包含完整容器和实体数据。
+
+```mcfunction
+/blueprint save example.nbt
+/blueprint load example.nbt
+/blueprint load "测试结构.litematic"
+/blueprint info
+/blueprint replace 0 0 0 minecraft:stone
+/blueprint replace 1 0 0 minecraft:oak_stairs[facing=east] all
+```
+
+`save` 不覆盖原文件。`load` 和 `replace` 会将结果写到新磁盘编号。`replace` 使用未旋转蓝图的局部坐标，原点是选区最小角。`all` 只替换与所选格完整状态相同的方块。`info` 给出尺寸、格数、实体数、计划刻数与前 12 种状态的格数。
+
 ## 快照与格式
 
 `Blueprint` 保存局部方块、方块实体、非玩家实体和计划刻。方块按 Y、Z、X 排序，`replace` 按坐标或完整状态编辑副本，`counts` 返回格数。`BlueprintPlacement` 统一预览与放置的镜像、旋转和锚点。
 
-`BlueprintNbt` 识别 `26.1` 的 `Name/Properties` 与 `26.4.1` 的 `id/properties`，保存 `anvilcraft:captured_at`、`anvilcraft:scheduled_ticks` 和 `anvilcraft:replaced_part`。多调色板结构读取第一组。`BlueprintFiles` 读取压缩 `.nbt`、`.litematic` 并导出当前版本 `.nbt`，不覆盖已有文件。最大选区 16×16×16，压缩文件上限 2 MiB，NBT 读取预算 16 MiB。拒绝未知方块、越界位置、重复格及重叠的 Litematica 区域。原模组专属方块仍需相应注册表，不会被静默替换成空气。
+`BlueprintNbt` 识别 `26.1` 的 `Name/Properties` 与 `26.4.1` 的 `id/properties`，保存 `anvilcraft:captured_at`、`anvilcraft:scheduled_ticks` 和 `anvilcraft:replaced_part`。多调色板结构读取第一组。`BlueprintFiles` 读取原始或 GZIP 压缩的 `.nbt`、`.litematic` 并导出当前版本 `.nbt`，不覆盖已有文件。最大选区 16×16×16，输入文件上限 2 MiB，NBT 读取预算 16 MiB。拒绝未知方块、越界位置、重复格及重叠的 Litematica 区域。原模组专属方块仍需相应注册表，不会被静默替换成空气。
 
 `./gradlew :test:test` 在 NeoForge 的 JUnit 环境中验证公开 API。库的公开类型、构造器和方法使用 `///` Markdown Javadoc，每个类型独立成文件。命名、缩进和导入顺序参照铁砧工艺 `26.1` 的 `style.xml`，打包数组由原版 `PackedBitStorage` 解析。
 

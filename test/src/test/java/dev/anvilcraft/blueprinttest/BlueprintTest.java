@@ -10,6 +10,7 @@ import dev.anvilcraft.blueprint.BlueprintTick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.PackedBitStorage;
 import net.minecraft.world.level.block.Blocks;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +50,20 @@ class BlueprintTest {
         Assertions.assertThrows(IOException.class, () -> files.read("../仓库.nbt"));
         Assertions.assertThrows(IOException.class, () -> files.write("a/b.nbt", original));
         Assertions.assertEquals(original, files.read("仓库.nbt"));
+    }
+
+    @Test
+    void loadsUncompressedLegacyPaletteAndRejectsTruncatedData(@TempDir Path path) throws IOException {
+        var tag = BlueprintNbt.write(fixture());
+        var state = tag.getListOrEmpty("palette").getCompoundOrEmpty(0);
+        state.put("Name", state.remove("id"));
+        state.put("Properties", state.remove("properties"));
+        var file = path.resolve("legacy.nbt");
+        NbtIo.write(tag, file);
+        var files = new BlueprintFiles(path);
+        Assertions.assertEquals(fixture(), files.read("legacy.nbt"));
+        Files.write(file, new byte[]{10, 0, 0, 3, 0, 1, 65});
+        Assertions.assertThrows(IOException.class, () -> files.read("legacy.nbt"));
     }
 
     @Test

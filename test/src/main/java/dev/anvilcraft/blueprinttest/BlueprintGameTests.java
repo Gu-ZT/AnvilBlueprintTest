@@ -16,10 +16,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -57,6 +59,7 @@ final class BlueprintGameTests {
             "entity_copy", BlueprintGameTests::entityCopy,
             "scheduled_ticks", BlueprintGameTests::scheduledTicks,
             "disk_session", BlueprintGameTests::diskSession,
+            "file_commands", BlueprintGameTests::fileCommands,
             "rollback", BlueprintGameTests::rollback
         );
         cases.forEach((name, test) -> registrum.simple(name, Registries.TEST_FUNCTION, () -> test));
@@ -175,6 +178,32 @@ final class BlueprintGameTests {
         test.assertBlockProperty(TARGET, MarkerBlock.FACING, Direction.EAST);
         session.act(player, new RodActionPacket(RodAction.UNDO, 0));
         test.assertBlockPresent(Blocks.AIR, TARGET);
+        test.succeed();
+    }
+
+    private static void fileCommands(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "BlueprintFile"));
+        player.setGameMode(GameType.CREATIVE);
+        var disk = new ItemStack(AnvilBlueprintTest.DISK.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, disk);
+        test.setBlock(SOURCE, Blocks.STONE);
+        test.setBlock(SOURCE.east(), Blocks.STONE);
+        var original = scan(test, SOURCE.east()).blueprint();
+        try {
+            StructureDiskItem.save(player, disk, original);
+            var commands = level.getServer().getCommands();
+            var context = player.createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS);
+            var name = UUID.randomUUID() + ".nbt";
+            commands.performPrefixedCommand(context, "blueprint save " + name);
+            commands.performPrefixedCommand(context, "blueprint replace 0 0 0 minecraft:gold_block all");
+            var edited = StructureDiskItem.read(player, StructureDiskItem.id(disk));
+            test.assertTrue(edited.counts().equals(Map.of(Blocks.GOLD_BLOCK.defaultBlockState(), 2)), "批量替换失败");
+            commands.performPrefixedCommand(context, "blueprint load " + name);
+            test.assertTrue(original.equals(StructureDiskItem.read(player, StructureDiskItem.id(disk))), "磁盘导入内容不一致");
+        } catch (IOException exception) {
+            throw new IllegalStateException("蓝图文件命令测试失败", exception);
+        }
         test.succeed();
     }
 

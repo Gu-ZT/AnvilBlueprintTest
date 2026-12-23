@@ -1,4 +1,8 @@
 {
+  "message.anvilblueprinttest.disk_required": "Switch to creative mode and hold a structure disk in your offhand.",
+  "message.anvilblueprinttest.exported": "Exported to blueprints/%s in this world.",
+  "message.anvilblueprinttest.exists": "File already exists. Choose a new file name.",
+  "message.anvilblueprinttest.info": "Size: %s; %s blocks, %s entities, %s scheduled ticks, %s states (first 12 shown).",
   "item.anvilblueprinttest.structure_disk": "Structure Disk",
   "item.anvilblueprinttest.written_disk": "Structure Disk · %s×%s×%s",
   "item.anvilblueprinttest.building_rod": "Building Rod",

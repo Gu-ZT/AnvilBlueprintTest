@@ -36,6 +36,9 @@ public final class BlueprintNbt {
         if (root.contains("Regions")) {
             return Litematica.read(compound(root, "Regions"));
         }
+        if (!root.contains("blocks")) {
+            throw invalid("blocks");
+        }
         BlockPos size = position(root, "size");
         Blueprint.checkSize(size);
         ListTag states = root.getList("palette").orElseGet(() -> root.getListOrEmpty("palettes").getListOrEmpty(0));
