@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -108,7 +110,7 @@ public final class BlueprintClientTest {
             command(setBlock(this.source, "minecraft:stone"));
             command(setBlock(this.source.east(), "minecraft:stone"));
             command(setBlock(this.source.above(), "anvilblueprinttest:marker[facing=north]"));
-            command("summon minecraft:armor_stand " + center(this.source.above()));
+            command("summon minecraft:armor_stand " + center(this.source));
             command(setBlock(this.target, "minecraft:stone"));
         }, () -> player().level().getBlockState(this.source).is(Blocks.STONE)
             && player().level().getBlockState(this.source.east()).is(Blocks.STONE)
@@ -130,8 +132,10 @@ public final class BlueprintClientTest {
             this.rotationRevision = previewRevision();
             sendAction(RodActionRegistry.ROTATE, this.rotationRevision);
         }, () -> previewRevision() > this.rotationRevision);
-        this.step("确认放置蓝图", () -> sendAction(RodActionRegistry.CONFIRM, previewRevision()), this::hasPlacedMarker);
-        this.step("通过网络动作撤销放置", () -> sendAction(RodActionRegistry.UNDO, 0), () -> !this.hasPlacedMarker());
+        this.step("确认放置蓝图", () -> sendAction(RodActionRegistry.CONFIRM, previewRevision()),
+            () -> this.hasPlacedMarker() && this.hasPlacedEntity());
+        this.step("通过网络动作撤销放置", () -> sendAction(RodActionRegistry.UNDO, 0),
+            () -> !this.hasPlacedMarker() && !this.hasPlacedEntity());
     }
 
     private void step(String name, Runnable action, java.util.function.BooleanSupplier complete) {
@@ -231,6 +235,12 @@ public final class BlueprintClientTest {
             }
         }
         return false;
+    }
+
+    private boolean hasPlacedEntity() {
+        var bounds = new AABB(this.target.getX() - 3, this.target.getY(), this.target.getZ() - 3,
+            this.target.getX() + 4, this.target.getY() + 5, this.target.getZ() + 4);
+        return !player().level().getEntitiesOfClass(ArmorStand.class, bounds).isEmpty();
     }
 
     private int previewRevision() {
