@@ -24,6 +24,9 @@ public final class BlueprintCommand {
     private BlueprintCommand() {
     }
 
+    /// 注册 `/blueprint` 及其子命令树。
+    ///
+    /// @param event 命令注册事件
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         var block = Commands.argument("block", BlockStateArgument.block())
@@ -93,12 +96,12 @@ public final class BlueprintCommand {
         return 0;
     }
 
-    static int replace(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        return replace(context, false);
-    }
-
     static int replaceAll(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         return replace(context, true);
+    }
+
+    static int replace(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return replace(context, false);
     }
 
     private static int replace(CommandContext<CommandSourceStack> context, boolean all) throws CommandSyntaxException {

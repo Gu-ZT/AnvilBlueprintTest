@@ -19,7 +19,7 @@
 
 测试只允许具有游戏管理员权限的创造模式玩家操作。磁盘指向该存档的 `blueprints/disks/<UUID>.nbt`；重新扫描会创建新文件，已复制的旧磁盘仍然有效。实验结束后可删除不再使用的测试存档。不要把测试磁盘当成跨存档文件使用。
 
-`test` 使用 AnvilLib Registrum 注册物品、方块、磁盘编号组件与玩家附件。Network 传递有长度上限的预览和带版本号的按键，RPC 只向客户端发送结果和清理预览的通知。服务端根据自己的快照放置，不接受客户端上传的世界状态。GameTest 会用模拟玩家验证磁盘读写、过期确认拒绝、旋转放置和撤销；JUnit 验证预览与按键包的编解码。
+`test` 使用 AnvilLib Registrum 注册物品、方块、磁盘编号组件与玩家附件。Network 传递有长度上限的预览和带版本号的按键，RPC 只向客户端发送结果和清理预览的通知。服务端根据自己的快照放置，不接受客户端上传的世界状态。GameTest 会用模拟玩家验证磁盘读写、过期确认拒绝、旋转放置和撤销。
 
 ## 交换与编辑蓝图
 
@@ -42,7 +42,7 @@
 
 `BlueprintNbt` 识别 `26.1` 的 `Name/Properties` 与 `26.4.1` 的 `id/properties`，保存 `anvilcraft:captured_at`、`anvilcraft:scheduled_ticks` 和 `anvilcraft:replaced_part`。多调色板结构读取第一组。`BlueprintFiles` 读取原始或 GZIP 压缩的 `.nbt`、`.litematic` 并导出当前版本 `.nbt`，不覆盖已有文件。最大选区 16×16×16，输入文件上限 2 MiB，NBT 读取预算 16 MiB。拒绝未知方块、越界位置、重复格及重叠的 Litematica 区域。原模组专属方块仍需相应注册表，不会被静默替换成空气。
 
-`./gradlew :test:test` 在 NeoForge 的 JUnit 环境中验证公开 API。库的公开类型、构造器和方法使用 `///` Markdown Javadoc，每个类型独立成文件。命名、缩进和导入顺序参照铁砧工艺 `26.1` 的 `style.xml`，打包数组由原版 `PackedBitStorage` 解析。
+`./gradlew :test:test` 仅验证旋转镜像坐标变换与 Litematica 位打包解码等算法。公开类型、构造器和方法使用 `///` Markdown Javadoc，每个类型独立成文件。命名、缩进和导入顺序以 `Anvil-Dev/AnvilCraft` 的 `style.xml` 为准，打包数组由原版 `PackedBitStorage` 解析。
 
 ## 服务端放置
 

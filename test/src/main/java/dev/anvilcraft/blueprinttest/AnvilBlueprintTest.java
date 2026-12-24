@@ -30,6 +30,9 @@ public final class AnvilBlueprintTest {
     static final AttachmentEntry<Optional<PreviewPacket>> PREVIEW = REGISTRUM
         .<Optional<PreviewPacket>>attachment("preview", Optional::empty).register();
 
+    /// 注册蓝图测试模组的 GameTest 与网络负载。
+    ///
+    /// @param bus 模组事件总线
     public AnvilBlueprintTest(IEventBus bus) {
         BlueprintGameTests.register(REGISTRUM, bus);
         bus.addListener((RegisterPayloadHandlersEvent event) -> NetworkRegistrar.register(event.registrar("1"), ID));

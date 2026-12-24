@@ -1,10 +1,11 @@
 package dev.anvilcraft.blueprinttest;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import org.jspecify.annotations.Nullable;
 
 /// 蓝图命令注册表，命令树只依赖注册的命令类型而不依赖枚举常量。
 final class BlueprintCommandRegistry {

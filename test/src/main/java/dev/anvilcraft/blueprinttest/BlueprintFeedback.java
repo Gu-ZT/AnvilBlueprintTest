@@ -20,6 +20,12 @@ public final class BlueprintFeedback {
         player.sendSystemMessage(Component.literal(String.valueOf(exception.getMessage())));
     }
 
+    /// 在客户端显示蓝图操作结果，并按需清除当前预览。
+    ///
+    /// @param status 消息键后缀
+    /// @param blocks 涉及的方块数量
+    /// @param entities 涉及的实体数量
+    /// @param clear 是否清除客户端预览数据
     @RemoteCallable(validator = ClientboundValidator.class)
     public static void display(String status, int blocks, int entities, boolean clear) {
         var client = Minecraft.getInstance();

@@ -56,6 +56,7 @@ public final class BlueprintClientTest {
     private int ticks;
     private int rotationRevision;
 
+    /// 启用客户端集成测试属性时注册客户端刻监听。
     public BlueprintClientTest() {
         if (Boolean.getBoolean("anvilblueprinttest.clientTest")) {
             NeoForge.EVENT_BUS.addListener(this::tick);
@@ -83,7 +84,7 @@ public final class BlueprintClientTest {
                 client.stop();
             }
         } else if (this.ticks > 900) {
-            LOGGER.error("[BlueprintTest] 超时：{}，位置：{}，预览：{}", step.name(), playerPosition(), previewRevision());
+            LOGGER.error("[BlueprintTest] 超时：{}，位置：{}，预览：{}", step.name(), this.playerPosition(), this.previewRevision());
             client.stop();
         }
     }
@@ -127,12 +128,12 @@ public final class BlueprintClientTest {
         this.step("执行蓝图 load 命令", () -> command("blueprint load " + this.exportFile), this::restoredOriginal);
         this.step("准备建筑杖", () -> command("item replace entity @s weapon.mainhand with anvilblueprinttest:building_rod"),
             () -> player().getMainHandItem().is(AnvilBlueprintTest.ROD.get()));
-        this.step("创建服务端预览", () -> useRod(this.target), () -> previewRevision() > 0);
+        this.step("创建服务端预览", () -> useRod(this.target), () -> this.previewRevision() > 0);
         this.step("通过网络注册表旋转预览", () -> {
-            this.rotationRevision = previewRevision();
+            this.rotationRevision = this.previewRevision();
             sendAction(RodActionRegistry.ROTATE, this.rotationRevision);
-        }, () -> previewRevision() > this.rotationRevision);
-        this.step("确认放置蓝图", () -> sendAction(RodActionRegistry.CONFIRM, previewRevision()),
+        }, () -> this.previewRevision() > this.rotationRevision);
+        this.step("确认放置蓝图", () -> sendAction(RodActionRegistry.CONFIRM, this.previewRevision()),
             () -> this.hasPlacedMarker() && this.hasPlacedEntity());
         this.step("通过网络动作撤销放置", () -> sendAction(RodActionRegistry.UNDO, 0),
             () -> !this.hasPlacedMarker() && !this.hasPlacedEntity());
@@ -199,7 +200,7 @@ public final class BlueprintClientTest {
             return false;
         }
         if (this.original == null) {
-            this.original = read(disk);
+            this.original = this.read(disk);
         }
         return this.original != null;
     }
@@ -214,12 +215,12 @@ public final class BlueprintClientTest {
     }
 
     private boolean hasGoldReplacement() {
-        var blueprint = read(serverPlayer().getOffhandItem());
+        var blueprint = this.read(serverPlayer().getOffhandItem());
         return blueprint != null && blueprint.counts().getOrDefault(Blocks.GOLD_BLOCK.defaultBlockState(), 0) >= 2;
     }
 
     private boolean restoredOriginal() {
-        var blueprint = read(serverPlayer().getOffhandItem());
+        var blueprint = this.read(serverPlayer().getOffhandItem());
         return blueprint != null && blueprint.equals(this.original);
     }
 

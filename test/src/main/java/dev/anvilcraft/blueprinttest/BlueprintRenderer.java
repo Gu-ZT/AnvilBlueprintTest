@@ -41,6 +41,9 @@ public final class BlueprintRenderer {
         return packet;
     }
 
+    /// 提取当前可见蓝图预览的轮廓形状并写入渲染状态。
+    ///
+    /// @param event 世界渲染状态提取事件
     @SubscribeEvent
     public static void extract(ExtractLevelRenderStateEvent event) {
         var packet = visible();
@@ -68,6 +71,9 @@ public final class BlueprintRenderer {
         return List.copyOf(result);
     }
 
+    /// 将提取出的蓝图预览轮廓提交到自定义几何渲染队列。
+    ///
+    /// @param event 自定义几何提交事件
     @SubscribeEvent
     public static void submit(SubmitCustomGeometryEvent event) {
         var state = event.getLevelRenderState();

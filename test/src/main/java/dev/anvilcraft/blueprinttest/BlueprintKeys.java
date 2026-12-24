@@ -31,12 +31,18 @@ public final class BlueprintKeys {
         return new KeyMapping("key.anvilblueprinttest." + name, InputConstants.Type.KEYBOARD, code, CATEGORY);
     }
 
+    /// 注册蓝图操作按键分类与默认按键绑定。
+    ///
+    /// @param event 按键映射注册事件
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.registerCategory(CATEGORY);
         KEYS.values().forEach(event::register);
     }
 
+    /// 在客户端刻末尾轮询蓝图按键并向服务端发送操作请求。
+    ///
+    /// @param event 客户端后置刻事件
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         var client = Minecraft.getInstance();
